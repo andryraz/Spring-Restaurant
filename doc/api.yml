@@ -1,0 +1,341 @@
+openapi: 3.1.0
+info:
+  title: Restaurant Management API - 2025 [J]
+  description: Restaurant Management API - 2025 [J]
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+
+paths:
+  /ingredients:
+    get:
+      summary: Get list of ingredients
+      description: list of ingredients with current price, price history, stock movements, and available quantity
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        200:
+          description: List of ingredients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+  /ingredients/{id}/prices:
+    put:
+      summary: Adding a price list to an ingredient
+      parameters:
+        - $ref: '#/components/parameters/IngredientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Price'
+      responses:
+        200:
+          description: Ingredient updated with its price history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+
+  /ingredients/{id}/stockMovements:
+    put:
+      summary: Adding a stock movement list to an ingredient
+      parameters:
+        - $ref: '#/components/parameters/IngredientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/StockMovement'
+      responses:
+        200:
+          description: Ingredient updated with its stock movements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+
+  /dishes:
+    get:
+      summary: List of dishes
+      description: List of dishes with associated ingredients, required quantity, price and current stock of ingredients
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        200:
+          description: Liste des plats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dish'
+
+  /dishes/{id}/ingredients:
+    put:
+      summary: Adding ingredients to a dish
+      parameters:
+        - $ref: '#/components/parameters/DishId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/DishIngredient'
+      responses:
+        200:
+          description: Added Ingredients to dishes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dish'
+
+  /orders/{reference}:
+    get:
+      summary: Retrieving an order
+      description: Retrieves an order by its reference with dishes, order status, dish status, price and quantity.
+      parameters:
+        - $ref: '#/components/parameters/OrderReference'
+      responses:
+        200:
+          description: Order found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        404:
+          description: Order not found
+
+  /orders/{reference}/dishes:
+    put:
+      summary: Modify the dishes in an order
+      description: Edits the list of dishes and their quantity in an order. Also updates the order status.
+      parameters:
+        - $ref: '#/components/parameters/OrderReference'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  $ref: '#/components/schemas/OrderStatus'
+                dishes:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OrderDishInput'
+      responses:
+        200:
+          description: Order updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+
+  /orders/{reference}/dishes/{dishId}:
+    put:
+      summary: Updating the status of a dish in an order
+      parameters:
+        - $ref: '#/components/parameters/OrderReference'
+        - $ref: '#/components/parameters/DishId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  $ref: '#/components/schemas/DishOrderStatus'
+      responses:
+        200:
+          description: Dish status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DishOrderStatut'
+
+components:
+  parameters:
+    Page:
+      in: query
+      name: page
+      schema:
+        type: integer
+    PageSize:
+      in: query
+      name: pageSize
+      schema:
+        type: integer
+    IngredientId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+    DishId:
+      in: path
+      name: dishId
+      required: true
+      schema:
+        type: integer
+    OrderReference:
+      in: path
+      name: reference
+      required: true
+      schema:
+        type: string
+
+  schemas:
+    Ingredient:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        unit:
+          $ref: '#/components/schemas/Unit'
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/Price'
+        stockMovements:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockMovement'
+        availableQuantity:
+          type: number
+        actualPrice:
+          type: number
+
+    Price:
+      type: object
+      properties:
+        id:
+          type: integer
+        amount:
+          type: number
+        date:
+          type: string
+          format: date-time
+
+    StockMovement:
+      type: object
+      properties:
+        id:
+          type: integer
+        movement_type:
+          $ref: '#/components/schemas/StockMovementType'
+        quantity:
+          type: number
+        unit:
+          $ref: '#/components/schemas/Unit'
+        movement_date:
+          type: string
+          format: date-time
+
+    Dish:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        unit_price:
+          type: number
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/DishIngredient'
+
+    DishIngredient:
+      type: object
+      properties:
+        ingredient:
+          $ref: '#/components/schemas/Ingredient'
+        required_quantity:
+          type: number
+        unit:
+          $ref: '#/components/schemas/Unit'
+
+    Order:
+      type: object
+      properties:
+        reference:
+          type: string
+        date:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        dishes:
+          type: array
+          items:
+            $ref: '#/components/schemas/DishOrder'
+
+    DishOrder:
+      type: object
+      properties:
+        dishId:
+          type: integer
+        name:
+          type: string
+        quantity:
+          type: number
+        unit_price:
+          type: number
+        status:
+          $ref: '#/components/schemas/DishOrderStatus'
+
+    DishOrderStatut:
+      type: object
+      properties:
+        id:
+          type: integer
+        dishOrderId:
+          type: integer
+        status:
+          $ref: '#/components/schemas/DishOrderStatus'
+        date:
+          type: string
+          format: date-time
+
+    OrderDishInput:
+      type: object
+      properties:
+        dishId:
+          type: integer
+        quantity:
+          type: number
+
+    Unit:
+      type: string
+      enum: [G, L, U]
+
+    StockMovementType:
+      type: string
+      enum: [IN, OUT]
+
+    OrderStatus:
+      type: string
+      enum: [CRÉÉ, CONFIRMÉ, EN_PRÉPARATION, TERMINÉ, SERVI]
+
+    DishOrderStatus:
+      type: string
+      enum: [CRÉÉ, CONFIRMÉ, EN_PRÉPARATION, TERMINÉ, SERVI]
